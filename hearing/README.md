@@ -1,11 +1,13 @@
 # 聽見
 
+模型：Gemini（`gemini-3.6-flash`）。部署在 https://bibleiscool.vercel.app
+
 一個聖經解答工具。使用者說出一個問題，得到一段經文、一個解釋、一件今天做得到的事，和一枚印章。
 
 ```
 hearing/
 ├─ index.html      前端，整個介面都在這一個檔案裡
-├─ api/ask.js      伺服器端代理，金鑰放這裡
+├─ api/ask.js      伺服器端代理，呼叫 Gemini，金鑰放這裡
 ├─ worker.js       Cloudflare Workers 替代方案（跟 Vercel 選一個就好）
 └─ README.md
 ```
@@ -18,8 +20,8 @@ hearing/
 2. 到 vercel.com 登入，Add New → Project，選那個 repo。
 3. 框架選 **Other**，其他設定不用動，先不要按 Deploy。
 4. 展開 **Environment Variables**，新增一組：
-   - Name：`ANTHROPIC_API_KEY`
-   - Value：你在 console.anthropic.com 產生的金鑰
+   - Name：`GEMINI_API_KEY`
+   - Value：你在 aistudio.google.com 產生的 Gemini 金鑰
 5. 按 Deploy。大概一分鐘，網址就出來了。
 
 Vercel 會自動把 `index.html` 當首頁、把 `api/ask.js` 掛在 `/api/ask`，不需要額外設定檔。
@@ -28,13 +30,13 @@ Vercel 會自動把 `index.html` 當首頁、把 `api/ask.js` 掛在 `/api/ask`�
 
 ### 換成 Cloudflare Workers
 
-用 `worker.js`，把 `api/ask.js` 裡的 `SYSTEM` 字串整段複製過去，`ALLOWED_ORIGIN` 改成你放前端的網域，金鑰用 `wrangler secret put ANTHROPIC_API_KEY` 設定。前端的 `fetch("/api/ask")` 要改成 Worker 的完整網址。
+用 `worker.js`，裡面已經是完整可跑的版本，`ALLOWED_ORIGIN` 已經填成 https://bibleiscool.vercel.app，金鑰用 `wrangler secret put GEMINI_API_KEY` 設定。前端的 `fetch("/api/ask")` 要改成 Worker 的完整網址。
 
 ---
 
 ## 開放給大家用之前，先做這三件事
 
-**一、在 Anthropic Console 設支出上限。** Billing 裡有 usage limit，設一個你願意賠掉的金額，例如每月 20 美金。這是唯一真正擋得住失控帳單的東西——程式裡的限制都可能被繞過，帳戶層級的上限不會。
+**一、在 Google Cloud Console 的 Billing 設預算警示與上限。** Gemini 的免費層有每日額度，超過就會開始計費。設一個你願意賠掉的金額，例如每月 20 美金。這是唯一真正擋得住失控帳單的東西——程式裡的限制都可能被繞過，帳戶層級的上限不會。
 
 **二、確認限流有生效。** `api/ask.js` 內建每個 IP 每小時 12 次。但 serverless 每個執行個體的記憶體是分開的，流量一大就會失準。如果網址真的傳開了，去 Cloudflare 免費方案掛一條 Rate Limiting 規則擋在前面，那個才準。
 
