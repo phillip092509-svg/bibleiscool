@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽見</title>
+<meta name="description" content="這裡不給答案，只給已經寫下來的話。">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root{
+    --stone:#1C1A17; --stone-lit:#2A2622;
+    --vellum:#E4DCC8; --vellum-deep:#D3C8AF;
+    --ink:#26201A; --ink-muted:#6E6152;
+    --gold:#9A7B3F; --wax:#7A2B22;
+    --serif: Georgia,"Songti TC","Noto Serif TC","Source Han Serif TC","PingFang TC",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--stone)}
+  body{font-family:var(--serif);-webkit-font-smoothing:antialiased}
+  .screen{min-height:100vh;display:none;padding:54px 26px 90px;justify-content:center}
+  .screen.on{display:flex}
+  .col{width:100%;max-width:560px;position:relative}
+
+  #ask{background:radial-gradient(120% 80% at 50% 0%,var(--stone-lit) 0%,var(--stone) 62%);
+       color:var(--vellum);align-items:center;overflow:hidden}
+  #sweep{position:absolute;inset:-10% -20%;pointer-events:none;
+    background:linear-gradient(100deg,transparent 30%,rgba(154,123,63,.14) 50%,transparent 70%);
+    animation:sweep 14s ease-in-out infinite}
+  @keyframes sweep{0%{transform:translateY(-30%) scaleY(.9);opacity:.10}
+    50%{transform:translateY(20%) scaleY(1.15);opacity:.22}
+    100%{transform:translateY(-30%) scaleY(.9);opacity:.10}}
+  @media (prefers-reduced-motion:reduce){#sweep{animation:none}}
+  .lead{font-size:15px;line-height:2.1;color:#B8AC98;margin-bottom:8px}
+  .call{font-size:30px;letter-spacing:.18em;margin-bottom:40px}
+  textarea{width:100%;background:transparent;border:none;border-bottom:1px solid #4A4238;
+    color:var(--vellum);font-family:var(--serif);font-size:17px;line-height:2;
+    padding:6px 0 14px;resize:none}
+  textarea::placeholder{color:#5C5449}
+  textarea:focus{outline:none;border-bottom-color:var(--gold)}
+
+  .page{background:var(--vellum);color:var(--ink)}
+  .label{font-size:11px;letter-spacing:.42em;color:var(--gold);margin-bottom:14px}
+  .rule{height:1px;background:var(--gold);opacity:.45;margin:38px 0}
+  .echo{font-size:22px;line-height:2}
+  .verse{font-size:17px;line-height:2.2}
+  .ref{font-size:12px;color:var(--ink-muted);margin-top:9px;letter-spacing:.14em}
+  .body{font-size:16px;line-height:2.25}
+  .act{font-size:17px;line-height:2.1}
+  .note{font-size:12px;color:var(--ink-muted);line-height:1.9}
+
+  .wax{border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:#F0DFCF;text-shadow:0 1px 0 rgba(0,0,0,.45);flex-shrink:0;transform:rotate(-7deg);
+    background:radial-gradient(circle at 34% 28%,#94382C 0%,var(--wax) 52%,#56180F 100%);
+    box-shadow:0 3px 9px rgba(40,18,12,.34),inset 0 0 13px rgba(0,0,0,.34)}
+  .wax.blank{background:none;box-shadow:none;border:1px solid var(--vellum-deep);
+    color:var(--vellum-deep);opacity:.55;transform:none}
+  #stampWrap{transform:scale(1.5) rotate(4deg);opacity:0;
+    transition:transform .75s cubic-bezier(.22,1,.28,1),opacity .5s}
+  #stampWrap.pressed{transform:scale(1) rotate(-7deg);opacity:1}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:22px}
+  .cell{text-align:center}
+  .cell .cap{font-size:11px;color:var(--ink-muted);margin-top:9px;letter-spacing:.08em}
+
+  button{background:transparent;font-family:var(--serif);cursor:pointer}
+  .btn{border:1px solid var(--gold);color:var(--gold);font-size:13px;
+    letter-spacing:.32em;padding:12px 26px}
+  .btn[disabled]{opacity:.4;cursor:default}
+  .link{border:none;color:var(--ink-muted);font-size:13px;letter-spacing:.24em}
+  #ask .link{color:#7A7062}
+  .btn:focus-visible,.link:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .row{display:flex;gap:26px;align-items:center;margin-top:40px;flex-wrap:wrap}
+  .err{color:#B4705E;font-size:13px;margin-top:14px}
+  .hairline{height:1px;background:var(--gold);opacity:.5;margin-bottom:44px}
+  .foot{margin-top:56px;font-size:11px;color:#6B6255;line-height:2;letter-spacing:.06em}
+</style>
+
+<div id="ask" class="screen on">
+  <div id="sweep"></div>
+  <div class="col">
+    <div class="hairline"></div>
+    <div class="lead">這裡不給答案，只給已經寫下來的話。</div>
+    <h1 class="call" style="font-weight:normal;margin:0 0 40px">說吧，我聽見。</h1>
+
+    <div id="askBox">
+      <textarea id="q" rows="4" maxlength="800" aria-label="你的問題"
+        placeholder="是誰、什麼時候、你最怕的是哪一種結果。"></textarea>
+      <div id="askErr" class="err" style="display:none"></div>
+      <div class="row">
+        <button class="btn" id="send">說 出 口</button>
+        <button class="link" id="toArchive1" style="display:none">回望</button>
+      </div>
+    </div>
+
+    <div id="waiting" style="display:none;font-size:14px;color:var(--gold);
+         letter-spacing:.3em;padding:20px 0 60px">翻頁中⋯</div>
+
+    <div class="foot">
+      你問過的話只留在這台裝置的瀏覽器裡，不會上傳，換一台裝置就看不到了。<br>
+      經文以和合本為準。這裡不預言，也不代替神說話。
+    </div>
+  </div>
+</div>
+
+<div id="answer" class="screen page"><div class="col" id="answerBody"></div></div>
+<div id="archive" class="screen page"><div class="col" id="archiveBody"></div></div>
+
+<script>
+const SEALS = [
+  {c:"證",name:"求證之印",relic:"基甸的羊毛（士師記 6）"},
+  {c:"焰",name:"烈焰之印",relic:"以利亞的祭壇火盆（列王紀上 18）"},
+  {c:"版",name:"法版之印",relic:"摩西的兩塊石版（出埃及記 32）"},
+  {c:"雀",name:"麻雀之印",relic:"屋頂的麻雀（馬太福音 10）"},
+  {c:"膏",name:"香膏之印",relic:"打破的玉瓶（馬可福音 14）"},
+  {c:"穗",name:"麥穗之印",relic:"波阿斯田裡的麥穗（路得記 2）"},
+  {c:"燈",name:"燈台之印",relic:"七個金燈台（啟示錄 1）"},
+  {c:"野",name:"曠野之印",relic:"嗎哪（出埃及記 16）"},
+  {c:"網",name:"網之印",relic:"空了一夜的網（路加福音 5）"},
+  {c:"井",name:"井邊之印",relic:"雅各井（約翰福音 4）"},
+  {c:"隙",name:"裂縫之印",relic:"磐石的穴（出埃及記 33）"},
+  {c:"骨",name:"骸骨之印",relic:"平原的枯骨（以西結書 37）"},
+  {c:"銀",name:"銀錢之印",relic:"三十塊銀錢（馬太福音 26）"},
+  {c:"鳴",name:"雞鳴之印",relic:"雞叫兩次（路加福音 22）"},
+  {c:"供",name:"供物之印",relic:"該隱的供物（創世記 4）"},
+  {c:"繸",name:"衣繸之印",relic:"耶穌衣裳的繸子（馬可福音 5）"},
+  {c:"刺",name:"刺之印",relic:"身上的一根刺（哥林多後書 12）"},
+  {c:"擔",name:"擔架之印",relic:"從屋頂縋下的褥子（馬可福音 2）"},
+  {c:"扶",name:"舉手之印",relic:"被扶住的手（出埃及記 17）"},
+  {c:"帳",name:"帳棚之印",relic:"亞伯拉罕的帳棚（創世記 12）"}
+];
+const byChar = c => SEALS.find(s => s.c === c);
+
+const HIDDEN = [
+  {id:"horeb",need:{c:"焰",n:5},title:"火後有微小的聲音",ref:"列王紀上 19:11–12",
+   text:"耶和華說：你出來站在山上，在我面前。那時耶和華從那裡經過，在他面前有烈風大作，崩山碎石，耶和華卻不在風中；風後地震，耶和華卻不在其中；地震後有火，耶和華也不在火中；火後有微小的聲音。"},
+  {id:"sinai",need:{c:"版",n:5},title:"再鑿一次",ref:"出埃及記 34:1",
+   text:"耶和華吩咐摩西說：你要鑿出兩塊石版，和先前你摔碎的那版一樣；其上的字我要寫在這版上。"},
+  {id:"whirlwind",need:{c:"隙",n:1},title:"全部都是問句",ref:"約伯記 38:1–4",
+   text:"那時，耶和華從旋風中回答約伯說：誰用無知的言語使我的旨意暗昧不明？你要如勇士束腰；我問你，你可以指示我。我立大地根基的時候，你在哪裡呢？你若有聰明，只管說吧！"},
+  {id:"bones",need:{c:"骨",n:5},title:"這些骸骨能復活嗎",ref:"以西結書 37:3–4",
+   text:"他對我說：人子啊，這些骸骨能復活嗎？我說：主耶和華啊，你是知道的。他又對我說：你向這些骸骨發預言說：枯乾的骸骨啊，要聽耶和華的話。"},
+  {id:"newthing",need:{c:"燈",n:5},title:"以前的事都過去了",ref:"啟示錄 21:4",
+   text:"神要擦去他們一切的眼淚；不再有死亡，也不再有悲哀、哭號、疼痛，因為以前的事都過去了。"},
+  {id:"psalm139",need:{total:50},title:"祂早就聽見了",ref:"詩篇 139:7–10",
+   text:"我往哪裡去躲避你的靈？我往哪裡逃、躲避你的面？我若升到天上，你在那裡；我若在陰間下榻，你也在那裡。我若展開清晨的翅膀，飛到海極居住，就是在那裡，你的手必引導我；你的右手也必扶持我。"}
+];
+
+const ST_K = "hearing:state";
+let state = {records:[],seals:{},opened:[]};
+try{ const raw = localStorage.getItem(ST_K); if(raw) state = JSON.parse(raw); }catch(e){}
+const saveState = () => { try{ localStorage.setItem(ST_K, JSON.stringify(state)); }catch(e){} };
+const totalSeals = () => Object.values(state.seals).reduce((a,b)=>a+b,0);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const $ = id => document.getElementById(id);
+function show(id){ ["ask","answer","archive"].forEach(s => $(s).classList.toggle("on", s===id)); window.scrollTo(0,0); }
+function waxHTML(c,size,earned){
+  return '<div class="wax'+(earned?"":" blank")+'" style="width:'+size+'px;height:'+size+
+    'px;font-size:'+Math.round(size*.42)+'px">'+c+'</div>';
+}
+
+$("toArchive1").style.display = state.records.length ? "inline" : "none";
+$("toArchive1").onclick = () => { renderArchive(); show("archive"); };
+$("send").onclick = ask;
+$("q").addEventListener("keydown", e => { if((e.metaKey||e.ctrlKey) && e.key === "Enter") ask(); });
+
+async function ask(){
+  const text = $("q").value.trim();
+  if(!text) return;
+  $("askErr").style.display = "none";
+  $("askBox").style.display = "none";
+  $("waiting").style.display = "block";
+  try{
+    const res = await fetch("/api/ask", {
+      method:"POST",
+      headers:{"content-type":"application/json"},
+      body: JSON.stringify({question:text})
+    });
+    const out = await res.json();
+    if(!res.ok) throw new Error(out.error || "沒有接上。再問一次。");
+    $("q").value = "";
+    renderAnswer(out, text);
+    show("answer");
+  }catch(err){
+    $("askErr").textContent = err.message || "沒有接上。再問一次。";
+    $("askErr").style.display = "block";
+  }finally{
+    $("waiting").style.display = "none";
+    $("askBox").style.display = "block";
+  }
+}
+
+function renderAnswer(out, question){
+  const b = $("answerBody");
+
+  if(out.crisis){
+    b.innerHTML =
+      '<div style="font-size:20px;line-height:2.1;margin-bottom:26px">我聽見你說的了。這件事比一段經文重要。</div>'+
+      '<div class="body">先不要一個人待著。打給你信得過的人，或是打這兩支電話，二十四小時都有人接：</div>'+
+      '<div style="font-size:21px;line-height:2.1;margin:22px 0">安心專線 1925<br>生命線 1995</div>'+
+      '<div class="body" style="color:var(--ink-muted)">這一次不記錄，也沒有印章。你隨時可以再回來。</div>'+
+      '<div class="row"><button class="btn" onclick="backToAsk()">回 去</button></div>';
+    return;
+  }
+  if(out.needMore){
+    b.innerHTML =
+      '<div class="label">回 聲</div>'+
+      '<div style="font-size:21px;line-height:2.1">我聽見了，但還不夠。再多說一點——是誰、什麼時候、你最怕的是哪一種結果。</div>'+
+      '<div class="row"><button class="btn" onclick="backToAsk()">再 說 一 次</button></div>';
+    return;
+  }
+
+  let ch = out.sealChar;
+  if(ch === "隙" && (state.seals["隙"]||0) >= 1) ch = "井";
+  const seal = byChar(ch) || byChar("證");
+
+  state.seals[seal.c] = (state.seals[seal.c]||0) + 1;
+  state.records.push({d:new Date().toISOString().slice(0,10), q:question, echo:out.echo,
+    refs:(out.scriptures||[]).map(s=>s.ref).join("、"), seal:seal.c});
+  const nowOpen = HIDDEN.filter(h => h.need.total ? totalSeals() >= h.need.total
+    : (state.seals[h.need.c]||0) >= h.need.n).map(h=>h.id);
+  const freshId = nowOpen.find(id => !state.opened.includes(id));
+  state.opened = nowOpen;
+  saveState();
+  const fresh = freshId ? HIDDEN.find(h=>h.id===freshId) : null;
+
+  const verses = (out.scriptures||[]).map(s =>
+    '<div style="margin-bottom:22px"><div class="verse">'+esc(s.text)+'</div>'+
+    '<div class="ref">'+esc(s.ref)+'</div></div>').join("");
+
+  b.innerHTML =
+    '<div class="label">回 聲</div><div class="echo">'+esc(out.echo)+'</div>'+
+    '<div class="rule"></div><div class="label">經 文</div>'+verses+
+    '<div class="rule"></div><div class="label">解</div><div class="body">'+esc(out.explain)+'</div>'+
+    '<div class="rule"></div><div class="label">行</div><div class="act">'+esc(out.act)+'</div>'+
+    '<div class="rule"></div><div class="label">印 章</div>'+
+    '<div style="display:flex;gap:22px;align-items:center">'+
+      '<div id="stampWrap">'+waxHTML(seal.c,80,true)+'</div>'+
+      '<div><div style="font-size:19px">'+seal.name+'</div>'+
+      '<div style="font-size:13px;color:var(--ink-muted);margin-top:7px;line-height:1.9">'+seal.relic+'</div>'+
+      '<div style="font-size:15px;margin-top:10px">「'+esc(out.motto)+'」</div></div></div>'+
+    (fresh ?
+      '<div class="rule"></div><div class="label">未 曾 聽 見 的 話</div>'+
+      '<div style="font-size:20px;margin-bottom:12px">'+fresh.title+'</div>'+
+      '<div class="verse">'+fresh.text+'</div><div class="ref">'+fresh.ref+'</div>' : '')+
+    '<div class="row"><button class="btn" onclick="backToAsk()">再 問</button>'+
+    '<button class="link" onclick="renderArchive();show(\'archive\')">回望</button></div>';
+
+  setTimeout(()=>{ const w=$("stampWrap"); if(w) w.classList.add("pressed"); }, 700);
+}
+
+function backToAsk(){
+  $("toArchive1").style.display = state.records.length ? "inline" : "none";
+  show("ask"); $("q").focus();
+}
+
+function renderArchive(){
+  const often = SEALS.filter(s => (state.seals[s.c]||0) >= 3);
+  const span = state.records.length
+    ? state.records[0].d.slice(0,7).replace("-"," 年 ") + " 月起" : "";
+  const unlocked = HIDDEN.filter(h => h.need.total ? totalSeals() >= h.need.total
+    : (state.seals[h.need.c]||0) >= h.need.n);
+
+  $("archiveBody").innerHTML =
+    '<div class="label">回 望</div>'+
+    '<div style="font-size:15px;color:var(--ink-muted);line-height:2">共 '+state.records.length+' 次，'+totalSeals()+' 枚。</div>'+
+    (often.length ? '<div style="margin-top:26px">'+often.map(s =>
+      '<div style="font-size:19px;line-height:2.2">'+span+'，你來了 '+state.seals[s.c]+' 次'+s.name+'。</div>').join("")+'</div>' : '')+
+    '<div class="rule"></div>'+
+    '<div class="grid">'+SEALS.map(s=>{
+      const n = state.seals[s.c]||0;
+      return '<div class="cell"><div style="display:flex;justify-content:center">'+
+        waxHTML(s.c,62,n>0)+'</div><div class="cap">'+(n>0 ? s.name+' ×'+n : '未 得')+'</div></div>';
+    }).join("")+'</div>'+
+    '<div class="rule"></div><div class="label">未 曾 聽 見 的 話</div>'+
+    (unlocked.length ? unlocked.map(h =>
+      '<div style="margin-bottom:30px"><div style="font-size:19px;margin-bottom:10px">'+h.title+'</div>'+
+      '<div class="verse">'+h.text+'</div><div class="ref">'+h.ref+'</div></div>').join("")
+      : '<div class="body" style="color:var(--ink-muted)">還沒有。繼續問。</div>')+
+    '<div class="rule"></div>'+
+    '<div class="note">經文以和合本為準。這些是寫給當時的人的話。</div>'+
+    '<div class="row"><button class="btn" onclick="backToAsk()">再 問</button>'+
+    '<button class="link" onclick="if(confirm(\'清掉之後印章和紀錄都不會回來。確定嗎？\')){localStorage.removeItem(\''+ST_K+'\');location.reload()}">清空紀錄</button></div>';
+}
+</script>
+</html>
